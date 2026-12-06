@@ -26,3 +26,5 @@
 - Seed data with 8 users, 10 rooms, 25 participants, 25 messages, 10 gifts, 6 coin packages, 7 notifications
 
 **Next:** Vertical slice - wire up real data layer (Supabase), LiveKit integration, Stripe Checkout
+
+| Backend | 2026-12-06 | done | — | Supabase data layer + RLS policies + RPC functions (join_room, leave_room, send_gift), .env.example, gitignore, data layer matching seed-data signatures |
