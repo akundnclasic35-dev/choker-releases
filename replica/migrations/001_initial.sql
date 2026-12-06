@@ -332,7 +332,7 @@ create policy "notifications_update_own" on notifications for update using (user
 -- ============================================
 
 -- Join room: capacity check + atomic counter increment + LiveKit room mapping
-create or replace function join_room(room_id uuid)
+create or replace function join_room(p_room_id uuid)
 returns table (
   room_id uuid,
   participant_id uuid,
@@ -348,7 +348,7 @@ begin
   select host_id, livekit_room_name, max_listeners, current_listeners
   into v_host_id, v_livekit_room_name, v_max_listeners, v_current
   from rooms
-  where id = join_room.room_id
+  where id = p_room_id
   for update;
 
   if not found then
@@ -360,28 +360,28 @@ begin
   end if;
 
   if v_livekit_room_name is null then
-    v_livekit_room_name := 'room_' || join_room.room_id::text;
-    update rooms set livekit_room_name = v_livekit_room_name where id = join_room.room_id;
+    v_livekit_room_name := 'room_' || p_room_id::text;
+    update rooms set livekit_room_name = v_livekit_room_name where id = p_room_id;
   end if;
 
   -- Insert participant (unique constraint prevents double join)
   insert into participants (room_id, user_id, role)
-  values (join_room.room_id, auth.uid(), 'listener')
+  values (p_room_id, auth.uid(), 'listener')
   returning id into participant_id;
 
   -- Increment listener counter
-  update rooms set current_listeners = current_listeners + 1 where id = join_room.room_id;
+  update rooms set current_listeners = current_listeners + 1 where id = p_room_id;
 
-  room_id := join_room.room_id;
+  room_id := p_room_id;
   livekit_room_name := v_livekit_room_name;
 
   return query
-  select join_room.room_id, participant_id, v_livekit_room_name;
+  select p_room_id, participant_id, v_livekit_room_name;
 end;
 $$;
 
 -- Leave room: atomic counter decrement
-create or replace function leave_room(room_id uuid)
+create or replace function leave_room(p_room_id uuid)
 returns void language plpgsql security definer as $$
 declare
   v_participant_id uuid;
@@ -389,22 +389,22 @@ begin
   -- Find and close the participant record
   select id into v_participant_id
   from participants
-  where room_id = leave_room.room_id and user_id = auth.uid() and left_at is null;
+  where room_id = p_room_id and user_id = auth.uid() and left_at is null;
 
   if found then
     update participants set left_at = now() where id = v_participant_id;
-    update rooms set current_listeners = greatest(current_listeners - 1, 0) where id = leave_room.room_id;
+    update rooms set current_listeners = greatest(current_listeners - 1, 0) where id = p_room_id;
   end if;
 end;
 $$;
 
 -- Send gift: atomic coin deduction + gift transaction + notification
 create or replace function send_gift(
-  sender_id uuid,
-  recipient_id uuid,
-  gift_id uuid,
-  room_id uuid,
-  coins_spent integer
+  p_sender_id uuid,
+  p_recipient_id uuid,
+  p_gift_id uuid,
+  p_room_id uuid,
+  p_coins_spent integer
 )
 returns table (
   gift_transaction_id uuid,
@@ -415,43 +415,43 @@ declare
   v_gift_price integer;
 begin
   -- Lock sender row to prevent race conditions (double-spend prevention)
-  select coins_balance into v_balance from users where id = sender_id for update;
+  select coins_balance into v_balance from users where id = p_sender_id for update;
 
   if not found then
     raise exception 'Sender not found';
   end if;
 
-  if v_balance < coins_spent then
+  if v_balance < p_coins_spent then
     raise exception 'Insufficient coins';
   end if;
 
   -- Verify gift price integrity
-  select coin_price into v_gift_price from gifts where id = gift_id;
-  if not found or v_gift_price <> coins_spent then
+  select coin_price into v_gift_price from gifts where id = p_gift_id;
+  if not found or v_gift_price <> p_coins_spent then
     raise exception 'Invalid gift price';
   end if;
 
   -- Deduct coins atomically
-  update users set coins_balance = coins_balance - coins_spent where id = sender_id;
-  select coins_balance - coins_spent into v_balance from users where id = sender_id;
+  update users set coins_balance = coins_balance - p_coins_spent where id = p_sender_id;
+  select coins_balance - p_coins_spent into v_balance from users where id = p_sender_id;
 
   -- Create gift transaction
   insert into gift_transactions (sender_id, recipient_id, gift_id, room_id, coins_spent)
-  values (sender_id, recipient_id, gift_id, room_id, coins_spent)
+  values (p_sender_id, p_recipient_id, p_gift_id, p_room_id, p_coins_spent)
   returning id into gift_transaction_id;
 
   -- Credit recipient (gifts received are bonus, not deducted from sender balance tracking)
   -- Recipient's coins_balance is not changed by receiving; gifts_received_count is incremented
-  update users set gifts_received_count = gifts_received_count + 1 where id = recipient_id;
+  update users set gifts_received_count = gifts_received_count + 1 where id = p_recipient_id;
 
   -- Create notification for recipient
   insert into notifications (user_id, type, title, body, data)
   values (
-    recipient_id,
+    p_recipient_id,
     'gift',
     'Gift Received',
     'Someone sent you a gift!',
-    jsonb_build_object('gift_transaction_id', gift_transaction_id, 'sender_id', sender_id)
+    jsonb_build_object('gift_transaction_id', gift_transaction_id, 'sender_id', p_sender_id)
   );
 
   coins_balance_after := v_balance;
