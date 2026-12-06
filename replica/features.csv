@@ -1,0 +1,25 @@
+feature,area,priority,original,clone,notes
+Anonymous voice chat rooms,Core,must,yes,yes,Real-time audio, WebRTC
+Group mic (multiple speakers),Core,must,yes,yes,Host controls, speaking queue
+Private 1-on-1 voice call,Core,must,yes,yes,WebRTC P2P
+Private 1-on-1 text chat,Core,must,yes,yes,Messages, voice notes
+Voice party rooms (themed),Core,must,yes,yes,Tags: Music, Games, Chill, Art...
+Room creation (title, tags, privacy, cover),Core,must,yes,yes,Public/friends/private
+Virtual gifts (send/receive),Core,must,yes,yes,Coin-based, animations
+Coin purchase (IAP),Monetization,must,yes,yes,Google Play Billing / StoreKit
+Coin wallet / balance,Monetization,must,yes,yes,Transaction history
+User profile (avatar, nickname, gender, DOB, bio),Profile,must,yes,yes,Editable, validation
+Follow / unfollow users,Social,must,yes,yes,Pending for private accounts
+Block / report users,Safety,must,yes,yes,Modal with reasons
+Notifications (follow, gift, mention, invite),Engagement,must,yes,yes,Push + in-app
+Search rooms / users / tags,Discovery,should,yes,yes,Trending tags, recent searches
+Nearby users (location-based),Discovery,should,yes,yes,Opt-in, coarse location
+"Cozy Families" / local groups,Social,could,yes,yes,Themed local communities
+Talent shows / song sharing in rooms,Entertainment,could,yes,yes,Host-managed activities
+Ludo / mini-games in rooms,Entertainment,could,yes?,no,If separate feature
+Daily check-in / login rewards,Retention,should,yes?,yes,If exists
+Level / XP system,Retention,could,yes?,no,If exists
+Dark mode,UI,should,yes?,yes,System preference
+Multi-language (EN/ID),i18n,should,yes,yes,winkerchat.com/en, /id
+Account deletion (GDPR compliant),Compliance,must,yes,yes,Data retention policy
+Content moderation (auto + human),Safety,must,yes,yes,ToS: "advanced technology + team"

@@ -1,0 +1,240 @@
+/* Design Tokens for Winker Clone - Generated from replica/design/tokens.json */
+/* This file contains CSS custom properties. Import once at the root. */
+
+:root {
+  /* =============================================
+     COLOR ROLES
+     ============================================= */
+  /* Base surfaces - Dark theme (default) */
+  --color-bg: #0f1115;
+  --color-surface: #1a1e24;
+  --color-surface-elevated: #20242a;
+  --color-border: #3d434c;
+  --color-border-input: #6d7684;
+
+  /* Text */
+  --color-text: #f0f2f5;
+  --color-text-muted: #8b939d;
+  --color-text-inverse: #0f1115;
+
+  /* Accent (brand) - placeholder, replica-brand will swap */
+  --color-accent: #ff8a4d;
+  --color-accent-hover: #ffa36d;
+  --color-accent-soft: #3a1e15;
+  --color-on-accent: #1a0d05;
+
+  /* Semantic */
+  --color-danger: #ff6b6b;
+  --color-danger-soft: #3a1515;
+  --color-success: #4ade80;
+  --color-success-soft: #143a1c;
+  --color-warning: #facc15;
+  --color-warning-soft: #3a340f;
+
+  /* =============================================
+     TYPE SCALE
+     ============================================= */
+  --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  /* xs: 12px/16/500 */
+  --text-xs-size: 12px;
+  --text-xs-line: 16px;
+  --text-xs-weight: 500;
+
+  /* sm: 14px/20/400 */
+  --text-sm-size: 14px;
+  --text-sm-line: 20px;
+  --text-sm-weight: 400;
+
+  /* base: 16px/24/400 */
+  --text-base-size: 16px;
+  --text-base-line: 24px;
+  --text-base-weight: 400;
+
+  /* lg: 18px/26/500 */
+  --text-lg-size: 18px;
+  --text-lg-line: 26px;
+  --text-lg-weight: 500;
+
+  /* xl: 20px/28/600 */
+  --text-xl-size: 20px;
+  --text-xl-line: 28px;
+  --text-xl-weight: 600;
+
+  /* 2xl: 24px/32/700 */
+  --text-2xl-size: 24px;
+  --text-2xl-line: 32px;
+  --text-2xl-weight: 700;
+
+  /* 3xl: 30px/36/700 */
+  --text-3xl-size: 30px;
+  --text-3xl-line: 36px;
+  --text-3xl-weight: 700;
+
+  /* display: 36px/40/800 */
+  --text-display-size: 36px;
+  --text-display-line: 40px;
+  --text-display-weight: 800;
+
+  /* =============================================
+     SPACING SCALE (4px base)
+     ============================================= */
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+  --space-10: 64px;
+  --space-11: 80px;
+
+  /* =============================================
+     RADIUS
+     ============================================= */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+
+  /* =============================================
+     SHADOWS
+     ============================================= */
+  --shadow-card: 0 2px 8px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
+  --shadow-pop: 0 20px 40px rgba(0,0,0,0.4), 0 8px 16px rgba(0,0,0,0.2);
+  --shadow-glow: 0 0 24px rgba(255, 107, 61, 0.4);
+  --shadow-glow-subtle: 0 0 12px rgba(255, 107, 61, 0.2);
+  --shadow-inner: inset 0 1px 2px rgba(0,0,0,0.3);
+
+  /* =============================================
+     MOTION
+     ============================================= */
+  --motion-fast: 100ms;
+  --motion-base: 200ms;
+  --motion-slow: 300ms;
+  --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* =============================================
+     LAYOUT
+     ============================================= */
+  --layout-max-width: 420px;
+  --layout-header-height: 56px;
+  --layout-tab-bar-height: 84px;
+  --layout-sidebar-width: 280px;
+  --layout-grid-gap: 12px;
+  --layout-container-padding: 16px;
+}
+
+/* =============================================
+   LIGHT THEME OVERRIDE
+   ============================================= */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --color-bg: #f8f9fb;
+    --color-surface: #ffffff;
+    --color-surface-elevated: #f0f2f5;
+    --color-border: #dfe3e8;
+    --color-border-input: #8b939d;
+    --color-text: #14171c;
+    --color-text-muted: #5b6470;
+    --color-text-inverse: #ffffff;
+    --color-accent: #e85d2d;
+    --color-accent-hover: #d64d22;
+    --color-accent-soft: #fff0eb;
+    --color-on-accent: #ffffff;
+    --color-danger: #c62f2f;
+    --color-danger-soft: #fef0f0;
+    --color-success: #1f7a4d;
+    --color-success-soft: #ecfdf5;
+    --color-warning: #d4a600;
+    --color-warning-soft: #fefce8;
+    --shadow-card: 0 2px 8px rgba(16,24,40,0.08), 0 1px 2px rgba(16,24,40,0.04);
+    --shadow-pop: 0 20px 40px rgba(16,24,40,0.12), 0 8px 16px rgba(16,24,40,0.06);
+    --shadow-glow: 0 0 24px rgba(232, 93, 45, 0.3);
+    --shadow-glow-subtle: 0 0 12px rgba(232, 93, 45, 0.15);
+    --shadow-inner: inset 0 1px 2px rgba(16,24,40,0.06);
+  }
+}
+
+/* Explicit dark theme override */
+[data-theme="dark"] {
+  --color-bg: #0f1115;
+  --color-surface: #1a1e24;
+  --color-surface-elevated: #20242a;
+  --color-border: #3d434c;
+  --color-border-input: #6d7684;
+  --color-text: #f0f2f5;
+  --color-text-muted: #8b939d;
+  --color-text-inverse: #0f1115;
+  --color-accent: #ff8a4d;
+  --color-accent-hover: #ffa36d;
+  --color-accent-soft: #3a1e15;
+  --color-on-accent: #1a0d05;
+  --color-danger: #ff6b6b;
+  --color-danger-soft: #3a1515;
+  --color-success: #4ade80;
+  --color-success-soft: #143a1c;
+  --color-warning: #facc15;
+  --color-warning-soft: #3a340f;
+  --shadow-card: 0 2px 8px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
+  --shadow-pop: 0 20px 40px rgba(0,0,0,0.4), 0 8px 16px rgba(0,0,0,0.2);
+  --shadow-glow: 0 0 24px rgba(255, 107, 61, 0.4);
+  --shadow-glow-subtle: 0 0 12px rgba(255, 107, 61, 0.2);
+  --shadow-inner: inset 0 1px 2px rgba(0,0,0,0.3);
+}
+
+/* =============================================
+   UTILITY CLASSES (if not using Tailwind)
+   ============================================= */
+.bg-bg { background-color: var(--color-bg); }
+.bg-surface { background-color: var(--color-surface); }
+.bg-surface-elevated { background-color: var(--color-surface-elevated); }
+.bg-accent { background-color: var(--color-accent); }
+.bg-accent-soft { background-color: var(--color-accent-soft); }
+.bg-danger { background-color: var(--color-danger); }
+.bg-danger-soft { background-color: var(--color-danger-soft); }
+.bg-success { background-color: var(--color-success); }
+.bg-success-soft { background-color: var(--color-success-soft); }
+.bg-warning { background-color: var(--color-warning); }
+.bg-warning-soft { background-color: var(--color-warning-soft); }
+
+.text-text { color: var(--color-text); }
+.text-muted { color: var(--color-text-muted); }
+.text-inverse { color: var(--color-text-inverse); }
+.text-accent { color: var(--color-accent); }
+.text-on-accent { color: var(--color-on-accent); }
+.text-danger { color: var(--color-danger); }
+.text-success { color: var(--color-success); }
+.text-warning { color: var(--color-warning); }
+
+.border-border { border-color: var(--color-border); }
+.border-input { border-color: var(--color-border-input); }
+
+.rounded-sm { border-radius: var(--radius-sm); }
+.rounded-md { border-radius: var(--radius-md); }
+.rounded-lg { border-radius: var(--radius-lg); }
+.rounded-xl { border-radius: var(--radius-xl); }
+.rounded-pill { border-radius: var(--radius-pill); }
+
+.shadow-card { box-shadow: var(--shadow-card); }
+.shadow-pop { box-shadow: var(--shadow-pop); }
+.shadow-glow { box-shadow: var(--shadow-glow); }
+.shadow-glow-subtle { box-shadow: var(--shadow-glow-subtle); }
+.shadow-inner { box-shadow: var(--shadow-inner); }
+
+.transition-fast { transition: all var(--motion-fast) var(--motion-ease); }
+.transition-base { transition: all var(--motion-base) var(--motion-ease); }
+.transition-slow { transition: all var(--motion-slow) var(--motion-ease); }
+.transition-spring { transition: all var(--motion-base) var(--motion-spring); }
+
+/* Focus ring */
+.focus-ring:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-accent), 0 0 0 4px var(--color-bg);
+}
