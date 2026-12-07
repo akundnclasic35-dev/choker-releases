@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../profile/profile_repository.dart';
@@ -65,6 +66,25 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
       await _repo.updateProfile(_uid, updates);
     } catch (e) {
       debugPrint('UPDATE_PROFILE_FAILED $e');
+    }
+  }
+
+  /// Updates profile optimistically: applies changes locally first, then syncs to server.
+  /// If server sync fails, rolls back to the previous state and rethrows the error.
+  Future<void> updateProfileOptimistic(Map<String, dynamic> updates) async {
+    final currentProfile = state.profile;
+    if (currentProfile == null) return;
+
+    // Optimistic local update
+    final optimistic = currentProfile.copyWithUpdates(updates);
+    state = ProfileState(status: ProfileStatus.ready, profile: optimistic);
+
+    try {
+      await _repo.updateProfileWithValidation(_uid, updates);
+    } catch (e) {
+      // Rollback to previous state
+      state = ProfileState(status: ProfileStatus.ready, profile: currentProfile);
+      rethrow; // Let UI handle the error
     }
   }
 

@@ -44,4 +44,18 @@ class UserProfile {
       'updatedAt': FieldValue.serverTimestamp(),
     };
   }
+
+  /// Returns a copy with the given updates applied.
+  /// Used for optimistic UI updates before server confirmation.
+  UserProfile copyWithUpdates(Map<String, dynamic> updates) {
+    return UserProfile(
+      uid: updates['uid'] as String? ?? uid,
+      username: updates['username'] as String? ?? username,
+      nickname: updates['nickname'] as String? ?? nickname,
+      avatarId: updates['avatarId'] as String? ?? avatarId,
+      bio: updates.containsKey('bio') ? updates['bio'] as String? : bio,
+      gender: updates.containsKey('gender') ? updates['gender'] as String? : gender,
+      isPrivate: updates.containsKey('isPrivate') ? updates['isPrivate'] as bool : isPrivate,
+    );
+  }
 }
