@@ -33,8 +33,19 @@ abstract class ProfileRepository {
     String? gender,
   });
 
-  /// Updates user profile fields.
+  /// Updates user profile fields with validation.
+  /// Validates immutable fields and username uniqueness.
+  Future<void> updateProfileWithValidation(String uid, Map<String, dynamic> updates);
+
+  /// Updates user profile fields (legacy method without validation).
+  @Deprecated('Use updateProfileWithValidation instead')
   Future<void> updateProfile(String uid, Map<String, dynamic> updates);
+
+  /// Reserves a username for a user (transactional).
+  Future<void> reserveUsername(String uid, String newUsername);
+
+  /// Releases a username (cleanup).
+  Future<void> releaseUsername(String oldUsername);
 }
 
 class FirestoreProfileRepository implements ProfileRepository {
@@ -110,13 +121,84 @@ class FirestoreProfileRepository implements ProfileRepository {
   }
 
   @override
-  Future<void> updateProfile(String uid, Map<String, dynamic> updates) async {
-    try {
-      final userRef = _db.collection('users').doc(uid);
-      await userRef.update({...updates, 'updatedAt': FieldValue.serverTimestamp()});
-    } on FirebaseException catch (e) {
-      throw _map(e);
+  Future<void> updateProfileWithValidation(String uid, Map<String, dynamic> updates) async {
+    // Field immutable: username (butuh reserve/release), createdAt, uid
+    // Field mutable: nickname, bio, gender, avatarId, isPrivate, birthDate
+    const immutableFields = {'username', 'createdAt', 'uid'};
+
+    // 1. Reject immutable fields (except username which has special handling)
+    for (final k in updates.keys) {
+      if (immutableFields.contains(k) && k != 'username') {
+        throw ProfileException('Field $k tidak bisa diubah');
+      }
     }
+
+    // 2. Username special handling
+    if (updates.containsKey('username')) {
+      final newUsername = updates['username'] as String;
+      if (newUsername.isEmpty || newUsername.length < 3) {
+        throw ProfileException('Username minimal 3 karakter');
+      }
+      // Validate username format (alphanumeric + underscore)
+      if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(newUsername)) {
+        throw ProfileException('Username hanya boleh huruf, angka, dan underscore');
+      }
+
+      await _db.runTransaction((tx) async {
+        final nameRef = _db.collection('usernames').doc(newUsername);
+        final taken = await tx.get(nameRef);
+        if (taken.exists && taken.data()?['uid'] != uid) {
+          throw UsernameTakenException();
+        }
+
+        // Release old username
+        final oldDoc = await tx.get(_db.collection('users').doc(uid));
+        final oldUsername = oldDoc.data()?['username'] as String?;
+        if (oldUsername != null && oldUsername != newUsername) {
+          tx.delete(_db.collection('usernames').doc(oldUsername));
+        }
+
+        // Reserve new username
+        tx.set(nameRef, {'uid': uid, 'createdAt': FieldValue.serverTimestamp()});
+
+        // Update user profile
+        tx.update(_db.collection('users').doc(uid), {
+          ...updates,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      });
+    } else {
+      await _db.collection('users').doc(uid).update({
+        ...updates,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    }
+  }
+
+  @override
+  Future<void> reserveUsername(String uid, String newUsername) async {
+    if (newUsername.isEmpty || newUsername.length < 3) {
+      throw ProfileException('Username minimal 3 karakter');
+    }
+    await _db.runTransaction((tx) async {
+      final nameRef = _db.collection('usernames').doc(newUsername);
+      final taken = await tx.get(nameRef);
+      if (taken.exists && taken.data()?['uid'] != uid) {
+        throw UsernameTakenException();
+      }
+      tx.set(nameRef, {'uid': uid, 'createdAt': FieldValue.serverTimestamp()});
+    });
+  }
+
+  @override
+  Future<void> releaseUsername(String oldUsername) async {
+    await _db.collection('usernames').doc(oldUsername).delete();
+  }
+
+  @override
+  Future<void> updateProfile(String uid, Map<String, dynamic> updates) async {
+    // Legacy method - use updateProfileWithValidation instead
+    return updateProfileWithValidation(uid, updates);
   }
 
   ProfileException _map(FirebaseException e) {
