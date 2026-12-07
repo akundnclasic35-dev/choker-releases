@@ -5,7 +5,6 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../core/state/session_provider.dart';
-import '../../core/state/profile_provider.dart';
 
 /// Notifications screen showing follow, gift, mention, and system alerts.
 class NotificationsScreen extends ConsumerWidget {
@@ -30,11 +29,10 @@ class NotificationsScreen extends ConsumerWidget {
         ),
         centerTitle: true,
       ),
-      body: _buildNotificationsList(session.uid),
-    );
+      body: _buildNotificationsList(ref, session.uid);
   }
 
-  Widget _buildNotificationsList(String? uid) {
+  Widget _buildNotificationsList(WidgetRef ref, String? uid) {
     if (uid == null || uid.isEmpty) {
       return _emptyState('Silakan login untuk melihat notifikasi');
     }
@@ -237,114 +235,3 @@ final userNotificationsProvider = StreamProvider.family<List<NotificationData>, 
       .snapshots()
       .map((snap) => snap.docs.map(NotificationData.fromDoc).toList());
 });
-
-class _NotificationTile extends StatelessWidget {
-  final _MockNotification notification;
-
-  const _NotificationTile({required this.notification});
-
-  @override
-  Widget build(BuildContext context) {
-    final iconData = _iconForType(notification.type);
-    final iconColor = _colorForType(notification.type);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: iconColor.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(iconData, color: iconColor, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        notification.title,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: notification.isRead ? FontWeight.w500 : FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    if (!notification.isRead)
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF3DBE8B),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  notification.body,
-                  style: const TextStyle(color: Color(0xFF88A9C9), fontSize: 12.5),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _formatTime(notification.time),
-                  style: const TextStyle(color: Color(0xFF5D7FA3), fontSize: 10.5),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  IconData _iconForType(String type) {
-    switch (type) {
-      case 'follow':
-        return PhosphorIconsRegular.userPlus;
-      case 'gift':
-        return PhosphorIconsRegular.gift;
-      case 'mention':
-        return PhosphorIconsRegular.at;
-      case 'invite':
-        return PhosphorIconsRegular.chatCircle;
-      case 'system':
-      default:
-        return PhosphorIconsRegular.bell;
-    }
-  }
-
-  Color _colorForType(String type) {
-    switch (type) {
-      case 'follow':
-        return const Color(0xFF3DBE8B);
-      case 'gift':
-        return const Color(0xFFE0A93B);
-      case 'mention':
-        return const Color(0xFF7BB3DD);
-      case 'invite':
-        return const Color(0xFFB06FE0);
-      case 'system':
-      default:
-        return const Color(0xFF4A8FC4);
-    }
-  }
-
-  String _formatTime(DateTime time) {
-    final diff = DateTime.now().difference(time);
-    if (diff.inMinutes < 1) return 'Baru saja';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m lalu';
-    if (diff.inHours < 24) return '${diff.inHours}j lalu';
-    return '${diff.inDays}h lalu';
-  }
-}

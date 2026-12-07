@@ -148,7 +148,7 @@ class _UserProfileSheet extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         _ActionButton(
-          icon: PhosphorIconsRegular.userSlash,
+          icon: PhosphorIconsRegular.lock,
           label: 'Blokir',
           color: const Color(0xFFE05252),
           onTap: () {
