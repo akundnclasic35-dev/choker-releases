@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, forwardRef, ReactNode, HTMLAttributes } from 'react';
+import { useEffect, useRef, useState, forwardRef, ReactNode, HTMLAttributes } from 'react';
 import { X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 
@@ -8,7 +8,8 @@ export type ModalVariant = 'center' | 'bottom-sheet' | 'full-screen';
 
 export interface ModalProps extends HTMLAttributes<HTMLDivElement> {
   variant?: ModalVariant;
-  isOpen: boolean;
+  isOpen?: boolean;
+  open?: boolean;
   onClose: () => void;
   title?: string;
   description?: string;
@@ -16,6 +17,7 @@ export interface ModalProps extends HTMLAttributes<HTMLDivElement> {
   showCloseButton?: boolean;
   closeOnOverlayClick?: boolean;
   closeOnEscape?: boolean;
+  size?: 'sm' | 'md' | 'lg' | 'full';
   className?: string;
 }
 
@@ -53,6 +55,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
     {
       variant = 'center',
       isOpen,
+      open: openProp,
       onClose,
       title,
       description,
@@ -60,6 +63,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       showCloseButton = true,
       closeOnOverlayClick = true,
       closeOnEscape = true,
+      size = 'md',
       className = '',
       ...props
     },
@@ -67,9 +71,10 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
   ) => {
     const modalRef = useRef<HTMLDivElement>(null);
     const previousActiveElement = useRef<HTMLElement | null>(null);
+    const isModalOpen = openProp ?? isOpen;
 
     useEffect(() => {
-      if (isOpen) {
+      if (isModalOpen) {
         previousActiveElement.current = document.activeElement as HTMLElement;
         document.body.style.overflow = 'hidden';
         const cleanup = modalRef.current ? focusTrap(modalRef.current) : undefined;
@@ -79,7 +84,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
           previousActiveElement.current?.focus();
         };
       }
-    }, [isOpen]);
+    }, [isModalOpen]);
 
     useEffect(() => {
       const handleEscape = (e: KeyboardEvent) => {
@@ -88,16 +93,23 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
         }
       };
 
-      if (isOpen) {
+      if (isModalOpen) {
         document.addEventListener('keydown', handleEscape);
         return () => document.removeEventListener('keydown', handleEscape);
       }
-    }, [isOpen, closeOnEscape, onClose]);
+    }, [isModalOpen, closeOnEscape, onClose]);
 
-    if (!isOpen) return null;
+    if (!isModalOpen) return null;
+
+    const modalSizeStyles = {
+      sm: 'max-w-sm w-full',
+      md: 'max-w-md w-full',
+      lg: 'max-w-lg w-full',
+      full: 'max-w-none w-full',
+    };
 
     const variantStyles = {
-      center: 'max-w-md w-full mx-4',
+      center: modalSizeStyles[size],
       'bottom-sheet': 'w-full max-w-screen-sm mx-auto',
       'full-screen': 'w-full max-w-none mx-0',
     };
@@ -212,7 +224,7 @@ export function BottomSheet({
   className = '',
   ...props
 }: BottomSheetProps) {
-  const [currentSnap, setCurrentSnap] = useRef(defaultSnap);
+  const [currentSnap, setCurrentSnap] = useState(defaultSnap);
 
   const handleDrag = (e: React.TouchEvent | React.MouseEvent) => {
     // Simplified drag handling - in production use a proper drag library

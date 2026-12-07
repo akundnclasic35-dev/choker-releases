@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Home, Compass, Plus, Bell, User, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/primitives/Button';
 import { Input } from '@/components/primitives/Input';
 import { Avatar } from '@/components/primitives/Avatar';
@@ -24,7 +25,7 @@ export default function DesignPage() {
   const [toasts, setToasts] = useState<Array<{ id: number; type: string; message: string }>>([]);
   const [showModal, setShowModal] = useState(false);
   const [showBottomSheet, setShowBottomSheet] = useState(false);
-  const [activeTab, setActiveTab] = useState(0);
+  const [activeTab, setActiveTab] = useState('home');
   const [sliderValue, setSliderValue] = useState(50);
   const [micOn, setMicOn] = useState(true);
   const [speakerOn, setSpeakerOn] = useState(true);
@@ -253,7 +254,7 @@ export default function DesignPage() {
           isOpen={showBottomSheet}
           onClose={() => setShowBottomSheet(false)}
           title="Send Gift"
-          snapPoints={[50, 90]}
+          snapPoints={['50%', '90%']}
         >
           <div className="space-y-4 p-4">
             <div className="grid grid-cols-4 gap-3">
@@ -281,23 +282,21 @@ export default function DesignPage() {
       <section id="nav" className="space-y-4">
         <h2 className="text-2xl font-semibold">11. Tab Bar / Nav Bar</h2>
         <TabBar
-          tabs={[
-            { id: 'home', label: 'Home', icon: 'home' },
-            { id: 'discover', label: 'Discover', icon: 'compass' },
-            { id: 'create', label: '', icon: 'plus', isCenter: true },
-            { id: 'notifications', label: 'Notifications', icon: 'bell', badge: 3 },
-            { id: 'profile', label: 'Profile', icon: 'user' },
+          items={[
+            { id: 'home', label: 'Home', icon: <Home className="h-6 w-6" /> },
+            { id: 'discover', label: 'Discover', icon: <Compass className="h-6 w-6" /> },
+            { id: 'create', label: 'Create', icon: <Plus className="h-6 w-6" /> },
+            { id: 'notifications', label: 'Alerts', icon: <Bell className="h-6 w-6" />, badge: 3 },
+            { id: 'profile', label: 'Profile', icon: <User className="h-6 w-6" /> },
           ]}
-          activeTab={activeTab}
+          activeItem={activeTab}
           onChange={setActiveTab}
         />
         <NavBar
           title="Room Title"
           showBack
           onBack={() => {}}
-          actions={[
-            { icon: 'more-horizontal', onClick: () => {}, label: 'More' },
-          ]}
+          rightAction={<button type="button" aria-label="More"><MoreHorizontal className="h-5 w-5" /></button>}
         />
       </section>
 
@@ -307,24 +306,24 @@ export default function DesignPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <RoomCard
             title="Chill Vibes Only"
-            host="DJ Mike"
-            listeners={42}
+            hostName="DJ Mike"
+            listenerCount={42}
             tags={['Music', 'Chill']}
             isLive
             coverUrl="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&h=300&fit=crop"
           />
           <RoomCard
             title="Gaming Night"
-            host="ProGamer"
-            listeners={128}
+            hostName="ProGamer"
+            listenerCount={128}
             tags={['Games', 'FPS']}
             isLive
             coverUrl="https://images.unsplash.com/photo-1542751371-adc38448a05e?w=400&h=300&fit=crop"
           />
           <RoomCard
             title="Art Therapy"
-            host="CreativeSoul"
-            listeners={23}
+            hostName="CreativeSoul"
+            listenerCount={23}
             tags={['Art', 'Relax']}
             coverUrl="https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=400&h=300&fit=crop"
           />
@@ -337,30 +336,30 @@ export default function DesignPage() {
         <div className="grid grid-cols-4 gap-4">
           <ParticipantGridItem
             name="DJ Mike"
-            variant="host"
+            role="host" isHost
             isSpeaking={true}
             avatar="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop"
           />
           <ParticipantGridItem
             name="Sarah"
-            variant="speaking"
+            role="speaker"
             isSpeaking={true}
             avatar="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop"
           />
           <ParticipantGridItem
             name="Alex"
-            variant="listening"
+            role="listener"
             avatar="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop"
           />
           <ParticipantGridItem
             name="You"
-            variant="self"
+            role="listener" isSelf
             avatar="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop"
           />
         </div>
         <div className="grid grid-cols-4 gap-4">
-          <ParticipantGridItem name="Muted User" variant="listening" isMuted />
-          <ParticipantGridItem name="Disconnected" variant="listening" isDisconnected />
+          <ParticipantGridItem name="Muted User" role="listener" isMuted />
+          <ParticipantGridItem name="Disconnected" role="listener" />
         </div>
       </section>
 
@@ -411,7 +410,7 @@ export default function DesignPage() {
             title="Alex Chen"
             subtitle="Music lover • 1.2k followers"
             avatar="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop"
-            action={<Button variant="ghost" size="sm">Follow</Button>}
+            trailing={<Button variant="ghost" size="sm">Follow</Button>}
           />
         </div>
       </section>

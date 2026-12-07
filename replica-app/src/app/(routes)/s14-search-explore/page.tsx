@@ -10,7 +10,7 @@ import { ListItem } from '@/components/primitives/ListItem';
 import { EmptyState } from '@/components/primitives/EmptyState';
 import { Skeleton } from '@/components/primitives/Skeleton';
 import { Search, X, TrendingUp, Clock, User, Hash, Mic, ChevronRight } from 'lucide-react';
-import { seedRooms, seedUsers, getLiveRooms } from '@/lib/seed-data';
+import { seedRooms, seedUsers, getLiveRooms, getUserById } from '@/lib/seed-data';
 
 const tabs = [
   { id: 'rooms', label: 'Rooms', icon: Mic },
@@ -51,7 +51,7 @@ export default function SearchExplorePage() {
   // Filter results based on tab and query
   const filteredRooms = seedRooms.filter(room => {
     if (searchQuery && !room.title.toLowerCase().includes(searchQuery.toLowerCase()) &&
-        !room.hostName.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+        !(getUserById(room.hostId)?.nickname.toLowerCase().includes(searchQuery.toLowerCase()))) return false;
     return room.status === 'live';
   });
 
@@ -188,22 +188,25 @@ export default function SearchExplorePage() {
                 ) : activeTab === 'rooms' ? (
                   filteredRooms.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {filteredRooms.map(room => (
-                        <RoomCard
-                          key={room.id}
-                          variant="default"
-                          coverUrl={room.coverUrl}
-                          title={room.title}
-                          hostName={room.hostName}
-                          hostAvatar={room.hostAvatar}
-                          listenerCount={room.listenerCount}
-                          tags={room.tags}
-                          isLive={room.isLive}
-                          isPrivate={room.privacy === 'private'}
-                          isFriendsOnly={room.privacy === 'friends'}
-                          onClick={() => console.log('Navigate to room:', room.id)}
-                        />
-                      ))}
+                      {filteredRooms.map(room => {
+                        const host = getUserById(room.hostId);
+                        return (
+                          <RoomCard
+                            key={room.id}
+                            variant="default"
+                            coverUrl={room.coverUrl}
+                            title={room.title}
+                            hostName={host?.nickname ?? 'Unknown'}
+                            hostAvatar={host?.avatarUrl}
+                            listenerCount={room.currentListeners}
+                            tags={room.tags}
+                            isLive={room.status === 'live'}
+                            isPrivate={room.privacy === 'private'}
+                            isFriendsOnly={room.privacy === 'friends'}
+                            onClick={() => console.log('Navigate to room:', room.id)}
+                          />
+                        );
+                      })}
                     </div>
                   ) : (
                     <EmptyState

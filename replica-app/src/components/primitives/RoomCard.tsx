@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, ReactNode, HTMLAttributes } from 'react';
-import { Image } from 'next/image';
+import Image from 'next/image';
 import { Mic, Users, Lock, TrendingUp } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { Chip } from './Chip';
@@ -9,7 +9,7 @@ import { Skeleton } from './Skeleton';
 
 export type RoomCardVariant = 'default' | 'featured';
 
-export interface RoomCardProps extends HTMLAttributes<HTMLArticleElement> {
+export interface RoomCardProps extends HTMLAttributes<HTMLElement> {
   variant?: RoomCardVariant;
   coverUrl?: string;
   title: string;
@@ -34,7 +34,7 @@ const aspectRatios = {
   featured: 'aspect-video',
 };
 
-export const RoomCard = forwardRef<HTMLArticleElement, RoomCardProps>(
+export const RoomCard = forwardRef<HTMLElement, RoomCardProps>(
   (
     {
       variant = 'default',

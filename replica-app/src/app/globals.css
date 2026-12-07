@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* Import design tokens - must be first */
-@import '../../../../replica/design/tokens.css';
+@import '../replica/design/tokens.css';
 
 /* Base styles */
 * {

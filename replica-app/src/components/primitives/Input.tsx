@@ -3,12 +3,16 @@
 import { forwardRef, InputHTMLAttributes, TextareaHTMLAttributes, ReactNode } from 'react';
 import { AlertCircle, CheckCircle } from 'lucide-react';
 
-export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+type InputSharedProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'children' | 'ref'> & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'children' | 'ref'>;
+
+export interface InputProps extends InputSharedProps {
   label?: string;
   error?: string;
   helperText?: string;
   leftIcon?: ReactNode;
   rightIcon?: ReactNode;
+  as?: 'input' | 'textarea';
+  rows?: number;
 }
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -40,8 +44,8 @@ const errorInputClasses = `
   focus-visible:border-danger
 `;
 
-export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, helperText, leftIcon, rightIcon, className = '', id, ...props }, ref) => {
+export const Input = forwardRef<HTMLTextAreaElement, InputProps>(
+  ({ label, error, helperText, leftIcon, rightIcon, className = '', id, as = 'input', rows = 4, ...props }, ref) => {
     const inputId = id || label?.toLowerCase().replace(/\s+/g, '-');
     const errorId = error ? `${inputId}-error` : undefined;
     const helperId = helperText ? `${inputId}-helper` : undefined;
@@ -59,20 +63,37 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               {leftIcon}
             </div>
           )}
-          <input
-            ref={ref}
-            id={inputId}
-            className={`
-              ${baseInputClasses}
-              ${error ? errorInputClasses : ''}
-              ${leftIcon ? 'pl-10' : ''}
-              ${rightIcon ? 'pr-10' : ''}
-              ${className}
-            `}
-            aria-invalid={error ? 'true' : 'false'}
-            aria-describedby={[errorId, helperId].filter(Boolean).join(' ') || undefined}
-            {...props}
-          />
+          {as === 'textarea' ? (
+            <textarea
+              ref={ref}
+              id={inputId}
+              rows={rows}
+              className={`
+                ${baseInputClasses}
+                ${error ? errorInputClasses : ''}
+                resize-y min-h-[100px]
+                ${className}
+              `}
+              aria-invalid={error ? 'true' : 'false'}
+              aria-describedby={[errorId, helperId].filter(Boolean).join(' ') || undefined}
+              {...props}
+            />
+          ) : (
+            <input
+              ref={ref as React.Ref<HTMLInputElement>}
+              id={inputId}
+              className={`
+                ${baseInputClasses}
+                ${error ? errorInputClasses : ''}
+                ${leftIcon ? 'pl-10' : ''}
+                ${rightIcon ? 'pr-10' : ''}
+                ${className}
+              `}
+              aria-invalid={error ? 'true' : 'false'}
+              aria-describedby={[errorId, helperId].filter(Boolean).join(' ') || undefined}
+              {...props}
+            />
+          )}
           {rightIcon && (
             <div className="absolute right-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none">
               {rightIcon}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AppLayout } from '@/components/AppLayout';
 import { Button } from '@/components/primitives/Button';
 import { Avatar } from '@/components/primitives/Avatar';
@@ -11,10 +11,8 @@ import { ParticipantGridItem } from '@/components/primitives/ParticipantGridItem
 import { ListItem } from '@/components/primitives/ListItem';
 import { GiftItem } from '@/components/primitives/GiftItem';
 import { Mic, MicOff, Volume2, VolumeX, MessageSquare, Gift, Users, X, Settings, MoreVertical, Heart, Share2, Flag } from 'lucide-react';
-import { seedRooms, seedUsers } from '@/lib/seed-data';
-
-const room = seedRooms[0];
-const participants = seedUsers.slice(0, 8);
+import { getRoomByIdClient, getParticipantsByRoomClient } from '@/lib/data/client/rooms';
+import { getMessagesByRoomClient, sendRoomMessageClient } from '@/lib/data/client/messages';
 
 export default function VoicePartyRoomPage() {
   const [isMuted, setIsMuted] = useState(false);
@@ -24,23 +22,56 @@ export default function VoicePartyRoomPage() {
   const [showParticipants, setShowParticipants] = useState(false);
   const [showRoomInfo, setShowRoomInfo] = useState(false);
   const [chatInput, setChatInput] = useState('');
-  const [messages, setMessages] = useState([
-    { id: 1, user: seedUsers[1], text: 'Hey everyone! 👋', type: 'text' as const, time: '2 min ago' },
-    { id: 2, user: seedUsers[2], text: 'This room is great!', type: 'text' as const, time: '1 min ago' },
-    { id: 3, user: seedUsers[0], text: 'Welcome to the party! 🎉', type: 'system' as const, time: 'Just now' },
-  ]);
+  const [room, setRoom] = useState<any>(null);
+  const [participants, setParticipants] = useState<any[]>([]);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const handleSendMessage = () => {
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      setIsLoading(true);
+      // Use the first live room from Supabase (or fall back to first room)
+      const { data: rooms } = await getRoomByIdClient('room-1');
+      if (mounted && rooms) {
+        setRoom({
+          ...rooms,
+          coverUrl: rooms.cover_url ?? undefined,
+          isLive: rooms.status === 'live',
+          listenerCount: rooms.current_listeners ?? 0,
+          hostName: rooms.host?.nickname ?? 'Unknown',
+          tags: rooms.tags ?? [],
+        });
+        const { data: parts } = await getParticipantsByRoomClient('room-1');
+        if (mounted) setParticipants(parts || []);
+        const { data: msgs } = await getMessagesByRoomClient('room-1');
+        if (mounted) setMessages(msgs || []);
+      }
+      if (mounted) setIsLoading(false);
+    };
+    load();
+    return () => { mounted = false; };
+  }, []);
+
+  const handleSendMessage = async () => {
     if (!chatInput.trim()) return;
-    setMessages(prev => [...prev, {
-      id: Date.now(),
-      user: seedUsers[0],
-      text: chatInput,
-      type: 'text' as const,
-      time: 'Just now',
-    }]);
+    const { data } = await sendRoomMessageClient('room-1', { type: 'text', content: chatInput });
+    if (data) {
+      setMessages(prev => [...prev, data]);
+    }
     setChatInput('');
   };
+
+  // Guard: show loading or not-found state while room is null
+  if (isLoading || !room) {
+    return (
+      <AppLayout showTabBar={false} headerTitle={isLoading ? 'Loading…' : 'Room not found'}>
+        <div className="p-6 text-center text-text-muted">
+          {isLoading ? 'Loading room…' : 'Room not found'}
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout
@@ -135,10 +166,11 @@ export default function VoicePartyRoomPage() {
           {/* Main Controls */}
           <div className="flex items-center justify-center gap-6">
             <Toggle
-              pressed={isMuted}
+              variant="mic"
+              checked={isMuted}
               onChange={setIsMuted}
-              iconOn={<MicOff className="h-6 w-6" />}
-              iconOff={<Mic className="h-6 w-6" />}
+              iconOn={MicOff}
+              iconOff={Mic}
               labelOn="Muted"
               labelOff="Mic On"
               size="lg"
@@ -155,10 +187,11 @@ export default function VoicePartyRoomPage() {
               <X className="h-7 w-7" aria-hidden="true" />
             </button>
             <Toggle
-              pressed={!isSpeakerOn}
+              variant="speaker"
+              checked={!isSpeakerOn}
               onChange={v => setIsSpeakerOn(!v)}
-              iconOn={<VolumeX className="h-6 w-6" />}
-              iconOff={<Volume2 className="h-6 w-6" />}
+              iconOn={VolumeX}
+              iconOff={Volume2}
               labelOn="Speaker Off"
               labelOff="Speaker On"
               size="lg"
@@ -269,7 +302,7 @@ export default function VoicePartyRoomPage() {
               subtitle={index === 0 ? 'Host' : 'Listener'}
               trailing={
                 <div className="flex items-center gap-2">
-                  {index === 0 && <Chip variant="status" size="xs">Host</Chip>}
+                  {index === 0 && <Chip variant="status" size="sm">Host</Chip>}
                   {index === 2 && <span className="text-xs text-accent flex items-center gap-1"><Mic className="h-3 w-3" /> Speaking</span>}
                   {index === 3 && <span className="text-xs text-text-muted flex items-center gap-1"><MicOff className="h-3 w-3" /> Muted</span>}
                 </div>
@@ -296,7 +329,7 @@ export default function VoicePartyRoomPage() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            {room.tags.map(tag => (
+            {room.tags.map((tag: string) => (
               <Chip key={tag} variant="filter" size="sm">{tag}</Chip>
             ))}
           </div>

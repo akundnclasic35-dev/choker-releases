@@ -1,28 +1,35 @@
 'use client';
 
-import { forwardRef, HTMLAttributes, useState } from 'react';
-import { Image } from 'next/image';
+import { forwardRef, HTMLAttributes, useState, ReactNode } from 'react';
+import Image from 'next/image';
 import { Heart, Star, Gift, Sparkles, Zap, Crown } from 'lucide-react';
 import { Button } from './Button';
 import { Skeleton } from './Skeleton';
 
 export type GiftRarity = 'common' | 'rare' | 'epic' | 'legendary';
 
-export interface GiftItemProps extends HTMLAttributes<HTMLDivElement> {
-  id: string;
+export interface GiftItemProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onClick'> {
+  // Detailed format (used by gift shop)
+  id?: string;
   name: string;
-  emoji: string;
-  coinCost: number;
-  rarity: GiftRarity;
+  emoji?: string;
+  coinCost?: number;
+  price?: number; // alias for coinCost
+  rarity?: GiftRarity;
   animationUrl?: string;
   previewUrl?: string;
+  icon?: ReactNode;
   isOwned?: boolean;
   ownedCount?: number;
   onSend?: (giftId: string) => void;
+  onClick?: (giftId: string) => void;
   onPreview?: (giftId: string) => void;
   isSending?: boolean;
   disabled?: boolean;
   className?: string;
+  // Simple format (used by modals)
+  selected?: boolean;
+  onSelect?: () => void;
 }
 
 const rarityStyles = {
@@ -53,20 +60,29 @@ export const GiftItem = forwardRef<HTMLDivElement, GiftItemProps>(
       name,
       emoji,
       coinCost,
+      price,
       rarity = 'common',
       animationUrl,
       previewUrl,
+      icon,
       isOwned = false,
       ownedCount = 0,
       onSend,
+      onClick,
       onPreview,
       isSending = false,
       disabled = false,
       className = '',
+      selected = false,
+      onSelect,
       ...props
     },
     ref
   ) => {
+    // Support both detailed and simple formats
+    const giftId = id ?? name.toLowerCase().replace(/\s+/g, '-');
+    const cost = coinCost ?? price ?? 0;
+    const displayEmoji = emoji ?? icon ?? '🎁';
     const [isHovered, setIsHovered] = useState(false);
     const [showPreview, setShowPreview] = useState(false);
 
@@ -74,13 +90,15 @@ export const GiftItem = forwardRef<HTMLDivElement, GiftItemProps>(
 
     const handleClick = () => {
       if (disabled || isSending) return;
-      onSend?.(id);
+      onClick?.(giftId);
+      onSend?.(giftId);
+      onSelect?.();
     };
 
     const handlePreviewClick = (e: React.MouseEvent) => {
       e.stopPropagation();
       if (disabled) return;
-      onPreview?.(id);
+      onPreview?.(giftId);
       setShowPreview(true);
       setTimeout(() => setShowPreview(false), 2000);
     };
@@ -101,7 +119,7 @@ export const GiftItem = forwardRef<HTMLDivElement, GiftItemProps>(
         onKeyDown={handleKeyDown}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
-        aria-label={`Gift: ${name}, ${coinCost} coins${isOwned ? `, owned ${ownedCount}x` : ''}`}
+        aria-label={`Gift: ${name}, ${cost} coins${isOwned ? `, owned ${ownedCount}x` : ''}`}
         aria-disabled={disabled || isSending}
         className={`
           group relative flex flex-col items-center p-3
@@ -111,6 +129,7 @@ export const GiftItem = forwardRef<HTMLDivElement, GiftItemProps>(
           ${isHovered && !disabled && !isSending ? 'shadow-pop scale-[1.02] border-accent/50' : ''}
           ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
           ${isSending ? 'animate-pulse' : ''}
+          ${selected ? 'ring-2 ring-accent ring-offset-2 ring-offset-bg' : ''}
           ${className}
         `}
         {...props}
@@ -126,7 +145,9 @@ export const GiftItem = forwardRef<HTMLDivElement, GiftItemProps>(
             `}
             aria-hidden="true"
           >
-            {animationUrl && showPreview ? (
+            {icon && !animationUrl && !previewUrl ? (
+              <span className="text-4xl" aria-hidden="true">{icon}</span>
+            ) : animationUrl && showPreview ? (
               <Image
                 src={animationUrl}
                 alt=""
@@ -142,7 +163,7 @@ export const GiftItem = forwardRef<HTMLDivElement, GiftItemProps>(
                 className="object-cover"
               />
             ) : (
-              <span className="text-4xl" aria-hidden="true">{emoji}</span>
+              <span className="text-4xl" aria-hidden="true">{displayEmoji}</span>
             )}
           </div>
 
@@ -170,9 +191,11 @@ export const GiftItem = forwardRef<HTMLDivElement, GiftItemProps>(
           <div className="flex items-center justify-center gap-1.5 text-text-muted text-sm">
             <span className="flex items-center gap-1" aria-hidden="true">
               <CoinIcon className="h-3.5 w-3.5" />
-              {coinCost.toLocaleString()}
+              {cost.toLocaleString()}
             </span>
           </div>
+
+          <p className="text-xs text-text-muted">{cost.toLocaleString()} coins</p>
         </div>
 
         {!disabled && !isSending && (
@@ -182,7 +205,7 @@ export const GiftItem = forwardRef<HTMLDivElement, GiftItemProps>(
             className="w-full mt-2"
             onClick={handleClick}
             disabled={isSending}
-            aria-label={isOwned ? `Send ${name} again` : `Send ${name} for ${coinCost} coins`}
+            aria-label={isOwned ? `Send ${name} again` : `Send ${name} for ${cost} coins`}
           >
             {isOwned ? 'Send Again' : 'Send Gift'}
           </Button>

@@ -1,7 +1,8 @@
 'use client';
 
 import { ReactNode, useState } from 'react';
-import { NavBar, CreateRoomButton, defaultTabBarItems, TabBar, TabBarItem } from './primitives/TabBar';
+import { defaultTabBarItems, TabBar, TabBarItem } from './primitives/TabBar';
+import { NavBar, CreateRoomButton } from './primitives/NavBar';
 import { Search, Menu, Bell, Settings, User, X } from 'lucide-react';
 
 export interface AppLayoutProps {
@@ -85,7 +86,7 @@ export function AppLayout({
                 aria-current={activeTab === item.id ? 'page' : undefined}
               >
                 <span className="flex items-center justify-center" style={{ width: 24, height: 24 }} aria-hidden="true">
-                  {typeof item.icon === 'function' ? item.icon({ className: 'h-5 w-5' }) : item.icon}
+                  {typeof item.icon === 'function' ? <item.icon className="h-5 w-5" /> : item.icon}
                 </span>
                 <span>{item.label}</span>
                 {item.badge && item.badge > 0 && (

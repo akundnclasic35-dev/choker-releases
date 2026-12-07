@@ -88,7 +88,7 @@ export default function ProfileSetupPage() {
               disabled={isLoading}
             >
               <Avatar
-                src={avatarUrl}
+                src={avatarUrl ?? undefined}
                 fallback={nickname || 'U'}
                 size="xlarge"
                 className="ring-4 ring-accent-soft"
@@ -119,7 +119,7 @@ export default function ProfileSetupPage() {
             <ChipGroup
               options={genderOptions.map(g => ({ value: g.value, label: g.label }))}
               value={gender}
-              onChange={setGender}
+              onSingleChange={setGender}
               variant="filter"
               className="gap-2"
               disabled={isLoading}

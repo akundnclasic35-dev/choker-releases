@@ -6,7 +6,7 @@ import { Button } from '@/components/primitives/Button';
 import { GiftItem } from '@/components/primitives/GiftItem';
 import { Modal } from '@/components/primitives/Modal';
 import { Chip, ChipGroup } from '@/components/primitives/Chip';
-import { Heart, Diamond, Crown, Star, Zap, Trophy, Coffee, Cake, Balloon, Fire } from 'lucide-react';
+import { Heart, Diamond, Crown, Star, Zap, Trophy, Coffee, Cake, PartyPopper, Flame } from 'lucide-react';
 import { seedGifts, seedCoinPackages, getGiftsByCategory, currentUser } from '@/lib/seed-data';
 
 const categories = [
@@ -32,7 +32,7 @@ export default function VirtualGiftShopPage() {
 
   const filteredGifts = activeCategory === 'all'
     ? seedGifts.filter(g => g.isActive)
-    : getGiftsByCategory(activeCategory as typeof categories[0]['value']);
+    : getGiftsByCategory(activeCategory as 'fun' | 'romance' | 'celebration' | 'support');
 
   const handleSendGift = (gift: typeof seedGifts[0]) => {
     if (currentUser.coinsBalance < gift.coinPrice) {
@@ -74,7 +74,7 @@ export default function VirtualGiftShopPage() {
         <ChipGroup
           options={categories.map(c => ({ value: c.value, label: c.label, icon: categoryIcons[c.value] }))}
           value={activeCategory}
-          onChange={setActiveCategory}
+          onChange={(v: string) => setActiveCategory(v)}
           variant="filter"
           className="gap-2 overflow-x-auto pb-2"
           aria-label="Gift categories"

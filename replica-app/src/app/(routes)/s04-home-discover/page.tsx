@@ -1,13 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AppLayout } from '@/components/AppLayout';
 import { RoomCard, RoomCardSkeleton } from '@/components/primitives/RoomCard';
 import { Chip, ChipGroup } from '@/components/primitives/Chip';
 import { Skeleton } from '@/components/primitives/Skeleton';
 import { EmptyState } from '@/components/primitives/EmptyState';
 import { Search, Filter, Mic } from 'lucide-react';
-import { seedRooms, seedUsers } from '@/lib/seed-data';
+import { getLiveRoomsClient } from '@/lib/data/client/rooms';
 
 const tabs = [
   { id: 'rooms', label: 'Rooms' },
@@ -30,13 +30,28 @@ export default function HomeDiscoverPage() {
   const [activeTab, setActiveTab] = useState('rooms');
   const [activeTag, setActiveTag] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [rooms, setRooms] = useState<any[]>([]);
+
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      setIsLoading(true);
+      const { data } = await getLiveRoomsClient();
+      if (mounted) {
+        setRooms(data || []);
+        setIsLoading(false);
+      }
+    };
+    load();
+    return () => { mounted = false; };
+  }, []);
 
   // Filter rooms based on tab, tag, and search
-  const filteredRooms = seedRooms.filter(room => {
-    if (activeTag !== 'All' && !room.tags.includes(activeTag)) return false;
-    if (searchQuery && !room.title.toLowerCase().includes(searchQuery.toLowerCase()) &&
-        !room.hostName.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+  const filteredRooms = rooms.filter((room: any) => {
+    if (activeTag !== 'All' && !room.tags?.includes(activeTag)) return false;
+    if (searchQuery && !room.title?.toLowerCase().includes(searchQuery.toLowerCase()) &&
+        !room.host?.nickname?.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     return true;
   });
 
@@ -89,7 +104,7 @@ export default function HomeDiscoverPage() {
         <ChipGroup
           options={tagFilters.map(t => ({ value: t, label: t }))}
           value={activeTag}
-          onChange={setActiveTag}
+          onSingleChange={setActiveTag}
           variant="filter"
           className="gap-2"
           aria-label="Filter by tag"
@@ -109,13 +124,13 @@ export default function HomeDiscoverPage() {
                 <RoomCard
                   key={room.id}
                   variant="default"
-                  coverUrl={room.coverUrl}
+                  coverUrl={room.cover_url}
                   title={room.title}
-                  hostName={room.hostName}
-                  hostAvatar={room.hostAvatar}
-                  listenerCount={room.listenerCount}
-                  tags={room.tags}
-                  isLive={room.isLive}
+                  hostName={room.host?.nickname ?? 'Unknown'}
+                  hostAvatar={room.host?.avatar_url}
+                  listenerCount={room.current_listeners ?? 0}
+                  tags={room.tags ?? []}
+                  isLive={room.status === 'live'}
                   isPrivate={room.privacy === 'private'}
                   isFriendsOnly={room.privacy === 'friends'}
                   onClick={() => {

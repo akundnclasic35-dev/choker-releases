@@ -5,15 +5,20 @@ import { Loader2 } from 'lucide-react';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'icon-only';
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'icon' | 'icon-sm' | 'icon-md';
   loading?: boolean;
   children?: ReactNode;
+  icon?: ReactNode;
+  iconPosition?: 'start' | 'end';
 }
 
 const sizeClasses = {
   sm: 'h-8 px-3 text-xs',
   md: 'h-10 px-4 text-sm',
   lg: 'h-12 px-6 text-base',
+  icon: 'h-8 w-8 p-0',
+  'icon-sm': 'h-7 w-7 p-0',
+  'icon-md': 'h-8 w-8 p-0',
 };
 
 const variantClasses = {
@@ -25,7 +30,17 @@ const variantClasses = {
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ variant = 'primary', size = 'md', loading = false, disabled, children, className = '', ...props }, ref) => {
+  ({
+    variant = 'primary',
+    size = 'md',
+    loading = false,
+    disabled,
+    children,
+    className = '',
+    icon,
+    iconPosition,
+    ...props
+  }, ref) => {
     const isDisabled = disabled || loading;
 
     return (
@@ -49,7 +64,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {loading && (
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
         )}
+        {!loading && icon && iconPosition === 'start' && <span className="flex-shrink-0">{icon}</span>}
         {!loading && children}
+        {!loading && icon && iconPosition === 'end' && <span className="flex-shrink-0">{icon}</span>}
       </button>
     );
   }

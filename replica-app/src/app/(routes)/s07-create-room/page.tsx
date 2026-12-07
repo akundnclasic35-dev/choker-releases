@@ -105,7 +105,7 @@ export default function CreateRoomPage() {
           <ChipGroup
             options={categoryOptions.map(c => ({ value: c.value, label: c.label }))}
             value={category}
-            onChange={setCategory}
+            onChange={(v: string) => setCategory(v)}
             variant="filter"
             className="gap-2 flex-wrap"
             disabled={isLoading}
@@ -218,7 +218,7 @@ export default function CreateRoomPage() {
 
         {/* Actions */}
         <div className="flex gap-3 pt-4">
-          <Button type="button" variant="secondary" className="flex-1" onClick={() => {}>Cancel</Button>
+          <Button type="button" variant="secondary" className="flex-1" onClick={() => {}}>Cancel</Button>
           <Button type="submit" size="lg" className="flex-1" loading={isLoading} icon={<ChevronRight className="h-5 w-5" />} iconPosition="end">
             Create Room
           </Button>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
 import { Button } from '@/components/primitives/Button';
 import { Input } from '@/components/primitives/Input';
@@ -9,6 +10,7 @@ import { Toggle } from '@/components/primitives/Toggle';
 import { Slider } from '@/components/primitives/Slider';
 import { Avatar } from '@/components/primitives/Avatar';
 import { Mic, Camera, MapPin, Lock, Users, X, ChevronRight } from 'lucide-react';
+import { createRoomClient } from '@/lib/data/client/rooms';
 
 const categoryOptions = [
   { value: 'music', label: 'Music' },
@@ -28,6 +30,7 @@ const privacyOptions = [
 ];
 
 export default function CreateRoomPage() {
+  const router = useRouter();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('music');
@@ -51,9 +54,24 @@ export default function CreateRoomPage() {
     e.preventDefault();
     if (!validate() || isLoading) return;
     setIsLoading(true);
-    await new Promise(r => setTimeout(r, 1500));
-    setIsLoading(false);
-    // Navigate to room
+    try {
+      const { data, error } = await createRoomClient({
+        title: title.trim(),
+        tags: [category],
+        privacy: privacy as 'public' | 'friends' | 'private',
+        max_listeners: maxListeners,
+      });
+      if (error) {
+        console.error('Failed to create room:', error);
+        return;
+      }
+      // Navigate to the newly created room
+      if (data?.id) {
+        router.push(`/voice-room/${data.id}`);
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -104,7 +122,7 @@ export default function CreateRoomPage() {
           <ChipGroup
             options={categoryOptions.map(c => ({ value: c.value, label: c.label }))}
             value={category}
-            onChange={setCategory}
+            onChange={(v: string) => setCategory(v)}
             variant="filter"
             className="gap-2 flex-wrap"
             disabled={isLoading}

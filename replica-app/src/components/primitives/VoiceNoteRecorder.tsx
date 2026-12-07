@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, useState, useRef, useEffect, HTMLAttributes } from 'react';
-import { Mic, MicOff, X, Send, Trash2, Play, Pause, Volume2, VolumeX, Waveform } from 'lucide-react';
+import { Mic, MicOff, X, Send, Trash2, Play, Pause, Volume2, VolumeX, AudioWaveform } from 'lucide-react';
 import { Button } from './Button';
 
 export type VoiceNoteVariant = 'inline' | 'full';
@@ -10,6 +10,7 @@ export interface VoiceNoteRecorderProps extends HTMLAttributes<HTMLDivElement> {
   variant?: VoiceNoteVariant;
   maxDuration?: number;
   onSend?: (audioBlob: Blob, duration: number) => void;
+  onComplete?: (url: string) => void;
   onCancel?: () => void;
   disabled?: boolean;
   className?: string;
@@ -116,6 +117,7 @@ export const VoiceNoteRecorder = forwardRef<HTMLDivElement, VoiceNoteRecorderPro
       variant = 'inline',
       maxDuration = 60,
       onSend,
+      onComplete,
       onCancel,
       disabled = false,
       className = '',
@@ -420,7 +422,7 @@ export const VoiceNoteRecorder = forwardRef<HTMLDivElement, VoiceNoteRecorderPro
                 <X className="h-5 w-5" aria-hidden="true" />
               </Button>
             </div>
-          ) : state === 'preview' ? (
+          ) : state === 'preview' || state === 'sending' ? (
             <div className="flex items-center gap-2 flex-1 min-w-0">
               <Button
                 variant="ghost"
@@ -693,7 +695,7 @@ export const VoiceNoteRecorder = forwardRef<HTMLDivElement, VoiceNoteRecorderPro
                 variant="ghost"
                 className="flex-1"
                 onClick={state === 'recording' ? stopRecording : cancelRecording}
-                disabled={disabled || state === 'sending'}
+                disabled={disabled}
               >
                 {state === 'recording' ? 'Stop' : 'Cancel'}
               </Button>
@@ -701,9 +703,9 @@ export const VoiceNoteRecorder = forwardRef<HTMLDivElement, VoiceNoteRecorderPro
                 variant="primary"
                 className="flex-1"
                 onClick={state === 'preview' ? handleSend : undefined}
-                disabled={disabled || state === 'sending' || state === 'recording'}
+                disabled={disabled || state === 'recording'}
               >
-                {state === 'sending' ? 'Sending...' : 'Send'}
+                Send
               </Button>
             </div>
           )}

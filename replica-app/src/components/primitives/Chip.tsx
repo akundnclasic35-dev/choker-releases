@@ -62,7 +62,7 @@ export const Chip = forwardRef<HTMLButtonElement, ChipProps>(
     disabled,
     ...props
   }, ref) => {
-    const isDisabled = disabled || (variant === 'filter' && !props.onClick && !props.href);
+    const isDisabled = disabled || (variant === 'filter' && !props.onClick);
 
     const baseClasses = `
       inline-flex items-center
@@ -116,38 +116,90 @@ export const Chip = forwardRef<HTMLButtonElement, ChipProps>(
 
 Chip.displayName = 'Chip';
 
-export interface ChipGroupProps {
-  chips: Array<{ label: string; value: string; icon?: ReactNode }>;
-  selected: string[];
-  onChange: (selected: string[]) => void;
-  multiple?: boolean;
+type ChipItem = { label: string; value: string; icon?: ReactNode };
+
+interface ChipGroupBase {
+  chips?: ChipItem[];
+  options?: ChipItem[];
   variant?: 'filter' | 'category';
   size?: 'sm' | 'md' | 'lg';
   className?: string;
+  disabled?: boolean;
+  'aria-label'?: string;
 }
 
-export function ChipGroup({ chips, selected, onChange, multiple = true, variant = 'filter', size = 'md', className = '' }: ChipGroupProps) {
-  return (
-    <div className={`flex flex-wrap gap-2 ${className}`} role="group" aria-label="Filter options">
-      {chips.map(({ label, value, icon }) => (
+export interface ChipGroupPropsMulti extends ChipGroupBase {
+  selected: string[];
+  onChange: (selected: string[]) => void;
+  multiple?: true;
+  value?: undefined;
+  onSingleChange?: undefined;
+}
+
+export interface ChipGroupPropsSingle extends ChipGroupBase {
+  value: string;
+  onChange?: (value: string) => void;
+  onSingleChange?: (value: string) => void;
+  multiple?: false;
+  selected?: undefined;
+}
+
+export type ChipGroupProps = ChipGroupPropsMulti | ChipGroupPropsSingle;
+
+export function ChipGroup(props: ChipGroupProps) {
+  const {
+    chips = [],
+    options,
+    variant = 'filter',
+    size = 'md',
+    className = '',
+    disabled = false,
+  } = props;
+  const items = options ?? chips;
+  const ariaLabel = props['aria-label'] ?? 'Filter options';
+
+  const render = (
+    isSelected: (v: string) => boolean,
+    onPick: (v: string) => void
+  ) => (
+    <div className={`flex flex-wrap gap-2 ${className}`} role="group" aria-label={ariaLabel}>
+      {items.map(({ label, value: itemValue, icon }) => (
         <Chip
-          key={value}
+          key={itemValue}
           variant={variant}
           size={size}
-          selected={selected.includes(value)}
-          onClick={() => {
-            const next = multiple
-              ? selected.includes(value)
-                ? selected.filter(v => v !== value)
-                : [...selected, value]
-              : [value];
-            onChange(next);
-          }}
+          selected={isSelected(itemValue)}
+          onClick={() => onPick(itemValue)}
           icon={icon}
+          disabled={disabled}
         >
           {label}
         </Chip>
       ))}
     </div>
+  );
+
+  // Single-select: marked by presence of `value`
+  if (props.value !== undefined) {
+    const { value, onChange, onSingleChange } = props;
+    return render(
+      (v) => v === value,
+      (v) => {
+        if (v !== value) {
+          onChange?.(v);
+          onSingleChange?.(v);
+        }
+      }
+    );
+  }
+
+  // Multi-select
+  const { selected, onChange } = props;
+  return render(
+    (v) => selected.includes(v),
+    (v) =>
+      onChange(
+        selected.includes(v) ? selected.filter((x) => x !== v) : [...selected, v]
+      )
   );
 }

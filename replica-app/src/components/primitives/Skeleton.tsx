@@ -34,12 +34,13 @@ const variantHeights: Record<SkeletonVariant, string> = {
   input: '',
 };
 
-export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
+export interface SkeletonProps extends Omit<HTMLAttributes<HTMLDivElement>, 'size'> {
   variant: SkeletonVariant;
   animation?: 'pulse' | 'shimmer';
   width?: string;
   height?: string;
   count?: number;
+  size?: string;
 }
 
 export const Skeleton = forwardRef<HTMLDivElement, SkeletonProps>(

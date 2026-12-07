@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, HTMLAttributes } from 'react';
-import { Image } from 'next/image';
+import Image from 'next/image';
 import { Mic, MicOff, Settings, X, MoreVertical, Crown, Shield } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { Button } from './Button';
@@ -10,12 +10,15 @@ export type ParticipantRole = 'host' | 'co-host' | 'speaker' | 'listener';
 export type ParticipantGridItemSize = 'sm' | 'md' | 'lg';
 
 export interface ParticipantGridItemProps extends HTMLAttributes<HTMLDivElement> {
-  name: string;
+  user?: { id?: string; name?: string; nickname?: string; avatar_url?: string; avatar?: string; role?: ParticipantRole };
+  name?: string;
   avatar?: string;
   role?: ParticipantRole;
   isMuted?: boolean;
   isSpeaking?: boolean;
   isCurrentUser?: boolean;
+  isHost?: boolean;
+  isSelf?: boolean;
   isHandRaised?: boolean;
   size?: ParticipantGridItemSize;
   onMuteToggle?: () => void;
@@ -54,12 +57,15 @@ const roleLabels = {
 export const ParticipantGridItem = forwardRef<HTMLDivElement, ParticipantGridItemProps>(
   (
     {
+      user,
       name,
       avatar,
       role = 'listener',
       isMuted = false,
       isSpeaking = false,
       isCurrentUser = false,
+      isHost = false,
+      isSelf = false,
       isHandRaised = false,
       size = 'md',
       onMuteToggle,
@@ -71,7 +77,12 @@ export const ParticipantGridItem = forwardRef<HTMLDivElement, ParticipantGridIte
     },
     ref
   ) => {
-    const RoleIcon = roleIcons[role];
+    const resolvedName = name ?? user?.name ?? user?.nickname;
+    const resolvedAvatar = avatar ?? user?.avatar ?? user?.avatar_url;
+    const roleFromUser = role ?? user?.role ?? 'listener';
+    const isCurrentUserResolved = isCurrentUser || isSelf;
+    const isHostResolved = isHost || roleFromUser === 'host' || roleFromUser === 'co-host';
+    const RoleIcon = roleIcons[roleFromUser as keyof typeof roleIcons];
     const avatarSize = avatarSizes[size];
     const itemSize = sizeClasses[size];
 
@@ -87,8 +98,8 @@ export const ParticipantGridItem = forwardRef<HTMLDivElement, ParticipantGridIte
       >
         <div className="relative">
           <Avatar
-            src={avatar}
-            fallback={name}
+            src={resolvedAvatar}
+            fallback={resolvedName}
             size={avatarSize}
             status={isSpeaking ? 'speaking' : isMuted ? 'muted' : undefined}
             className={`
@@ -99,7 +110,7 @@ export const ParticipantGridItem = forwardRef<HTMLDivElement, ParticipantGridIte
             `}
           />
 
-          {role !== 'listener' && RoleIcon && (
+          {roleFromUser !== 'listener' && RoleIcon && (
             <div
               className={`
                 absolute -bottom-1 -right-1
@@ -107,7 +118,7 @@ export const ParticipantGridItem = forwardRef<HTMLDivElement, ParticipantGridIte
                 flex items-center justify-center
                 border-2 border-white dark:border-bg
               `}
-              aria-label={`${roleLabels[role]} badge`}
+              aria-label={`${roleLabels[roleFromUser]} badge`}
             >
               <RoleIcon className="h-3 w-3 text-accent" aria-hidden="true" />
             </div>
@@ -126,7 +137,7 @@ export const ParticipantGridItem = forwardRef<HTMLDivElement, ParticipantGridIte
             </div>
           )}
 
-          {isCurrentUser && (
+          {isCurrentUserResolved && (
             <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 px-1.5 py-0.5 bg-accent text-on-accent text-xs font-medium rounded-full">
               You
             </div>
@@ -134,13 +145,13 @@ export const ParticipantGridItem = forwardRef<HTMLDivElement, ParticipantGridIte
         </div>
 
         <div className="mt-2 text-center w-full px-1">
-          <p className="font-medium text-text truncate" title={name}>{name}</p>
-          {role !== 'listener' && (
-            <p className="text-xs text-text-muted truncate capitalize">{roleLabels[role]}</p>
+          <p className="font-medium text-text truncate" title={resolvedName}>{resolvedName}</p>
+          {roleFromUser !== 'listener' && (
+            <p className="text-xs text-text-muted truncate capitalize">{roleLabels[roleFromUser]}</p>
           )}
         </div>
 
-        {showActions && !isCurrentUser && (
+        {showActions && !isCurrentUserResolved && (
           <div className="mt-2 flex items-center gap-1 w-full justify-center opacity-0 group-hover:opacity-100 transition-opacity">
             {!isMuted && onMuteToggle && (
               <Button

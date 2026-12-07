@@ -9,7 +9,9 @@ export interface EmptyStateProps extends HTMLAttributes<HTMLDivElement> {
   variant?: EmptyStateVariant;
   title: string;
   description?: string;
-  action?: ReactNode;
+  action?: ReactNode | { label: string; onClick: () => void };
+  actionLabel?: string;
+  onAction?: () => void;
   illustration?: ReactNode;
   className?: string;
 }
@@ -21,7 +23,7 @@ const variantClasses = {
 };
 
 export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(
-  ({ variant = 'illustration', title, description, action, illustration, className = '', ...props }, ref) => {
+  ({ variant = 'illustration', title, description, action, actionLabel, onAction, illustration, className = '', ...props }, ref) => {
     return (
       <div
         ref={ref}
@@ -44,11 +46,23 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(
             {description}
           </p>
         )}
-        {action && (
+        {action ? (
+          typeof action === 'object' && 'label' in action && 'onClick' in action ? (
+            <div className="w-full max-xs">
+              <Button variant="primary" size="md" onClick={action.onClick}>
+                {action.label}
+              </Button>
+            </div>
+          ) : (
+            <div className="w-full max-xs">{action}</div>
+          )
+        ) : actionLabel && onAction ? (
           <div className="w-full max-xs">
-            {action}
+            <Button variant="primary" size="md" onClick={onAction}>
+              {actionLabel}
+            </Button>
           </div>
-        )}
+        ) : null}
       </div>
     );
   }

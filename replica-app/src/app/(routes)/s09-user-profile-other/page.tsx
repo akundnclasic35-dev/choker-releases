@@ -84,7 +84,7 @@ export default function UserProfileOtherPage() {
 
           {/* Gifts Received */}
           <div className="flex items-center gap-2 px-4 py-2 bg-surface-elevated rounded-pill">
-            <span className="text-lg font-bold text-text">{otherUser.giftsReceivedCount.toLocaleString()}</p>
+            <span className="text-lg font-bold text-text">{otherUser.giftsReceivedCount.toLocaleString()}</span>
             <Gift className="h-5 w-5 text-accent" aria-hidden="true" />
             <span className="text-sm text-text-muted">Gifts Received</span>
           </div>

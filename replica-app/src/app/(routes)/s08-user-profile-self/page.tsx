@@ -18,7 +18,7 @@ export default function UserProfileSelfPage() {
   const [isEditing, setIsEditing] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(currentUser.avatarUrl);
+  const [avatarUrl, setAvatarUrl] = useState<string | undefined>(currentUser.avatarUrl);
   const [nickname, setNickname] = useState(currentUser.nickname);
   const [bio, setBio] = useState(currentUser.bio);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -60,7 +60,7 @@ export default function UserProfileSelfPage() {
   const handleCancel = () => {
     setNickname(currentUser.nickname);
     setBio(currentUser.bio);
-    setAvatarUrl(currentUser.avatarUrl || null);
+    setAvatarUrl(currentUser.avatarUrl);
     setErrors({});
     setIsEditing(false);
   };

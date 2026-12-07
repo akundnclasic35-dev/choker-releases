@@ -1,13 +1,21 @@
 'use client';
 
-import { forwardRef, ButtonHTMLAttributes } from 'react';
+import { forwardRef, ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, ElementType } from 'react';
 import { Mic, MicOff, Volume2, VolumeX, UserPlus, UserCheck } from 'lucide-react';
 
-export interface ToggleProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant: 'mic' | 'speaker' | 'follow';
+export interface ToggleProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange'> {
+  variant?: 'mic' | 'speaker' | 'follow';
   checked: boolean;
+  pressed?: boolean;
   onChange?: (checked: boolean) => void;
   loading?: boolean;
+  iconOn?: ElementType;
+  iconOff?: ElementType;
+  labelOn?: string;
+  labelOff?: string;
+  label?: string;
+  description?: string;
+  size?: 'sm' | 'md' | 'lg';
 }
 
 const variantIcons = {
@@ -29,14 +37,34 @@ const variantColors = {
 };
 
 export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(
-  ({ variant, checked, onChange, loading = false, disabled, className = '', 'aria-label': ariaLabel, ...props }, ref) => {
-    const IconOn = variantIcons[variant].on;
-    const IconOff = variantIcons[variant].off;
+  ({
+    variant,
+    checked,
+    pressed,
+    onChange,
+    loading = false,
+    disabled,
+    className = '',
+    'aria-label': ariaLabel,
+    iconOn,
+    iconOff,
+    labelOn,
+    labelOff,
+    label,
+    description,
+    size = 'md',
+    ...props
+  }, ref) => {
+    const isChecked = pressed ?? checked;
     const isDisabled = disabled || loading;
+    const IconOn = iconOn || variantIcons[variant as keyof typeof variantIcons]?.on;
+    const IconOff = iconOff || variantIcons[variant as keyof typeof variantIcons]?.off;
+    const RenderIconOn: ElementType = IconOn as ElementType;
+    const RenderIconOff: ElementType = IconOff as ElementType;
 
     const handleClick = () => {
       if (!isDisabled && onChange) {
-        onChange(!checked);
+        onChange(!isChecked);
       }
     };
 
@@ -47,23 +75,25 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(
       }
     };
 
+    const sizeClasses = { sm: 'h-8 w-8', md: 'h-10 w-10', lg: 'h-12 w-12' };
+
     return (
       <button
         ref={ref}
         type="button"
         role="switch"
-        aria-checked={checked}
+        aria-checked={isChecked}
         aria-disabled={isDisabled}
-        aria-label={ariaLabel || variantLabels[variant][checked ? 'on' : 'off']}
+        aria-label={ariaLabel || label || variantLabels[variant as keyof typeof variantLabels]?.[isChecked ? 'on' : 'off']}
         className={`
           relative inline-flex items-center justify-center
-          h-10 w-10 sm:h-12 sm:w-12
+          ${sizeClasses[size]}
           rounded-full
           transition-all duration-[var(--motion-fast)] ease-[var(--motion-spring)]
           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg
           disabled:opacity-50 disabled:cursor-not-allowed
-          ${variantColors[variant]}
-          ${checked ? 'scale-100' : 'scale-95'}
+          ${variantColors[variant as keyof typeof variantColors]}
+          ${isChecked ? 'scale-100' : 'scale-95'}
           ${className}
         `}
         onClick={handleClick}
@@ -75,31 +105,69 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(
           <div className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />
         ) : (
           <>
-            <IconOn
-              className={`
-                h-5 w-5 transition-all duration-[var(--motion-fast)]
-                ${checked ? 'opacity-100 scale-100' : 'opacity-0 scale-50 pointer-events-none absolute'}
-              `}
-              aria-hidden="true"
-            />
-            <IconOff
-              className={`
-                h-5 w-5 transition-all duration-[var(--motion-fast)]
-                ${!checked ? 'opacity-100 scale-100' : 'opacity-0 scale-50 pointer-events-none absolute'}
-              `}
-              aria-hidden="true"
-            />
+            {IconOn && (
+              <RenderIconOn
+                className={`
+                  h-5 w-5 transition-all duration-[var(--motion-fast)]
+                  ${isChecked ? 'opacity-100 scale-100' : 'opacity-0 scale-50 pointer-events-none absolute'}
+                `}
+                aria-hidden="true"
+              />
+            )}
+            {IconOff && (
+              <RenderIconOff
+                className={`
+                  h-5 w-5 transition-all duration-[var(--motion-fast)]
+                  ${!isChecked ? 'opacity-100 scale-100' : 'opacity-0 scale-50 pointer-events-none absolute'}
+                `}
+                aria-hidden="true"
+              />
+            )}
           </>
         )}
         <span className="sr-only">
-          {variantLabels[variant][checked ? 'on' : 'off']}
+          {label ? label : variantLabels[variant as keyof typeof variantLabels]?.[isChecked ? 'on' : 'off']}
         </span>
+        {label && (
+          <div className="ml-2 text-sm font-medium text-text">{label}</div>
+        )}
+        {description && (
+          <div className="ml-2 text-xs text-text-muted">{description}</div>
+        )}
       </button>
     );
   }
 );
 
 Toggle.displayName = 'Toggle';
+
+export const Checkbox = forwardRef<HTMLInputElement, Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange'> & { onChange?: (checked: boolean) => void }>(
+  ({ checked, onChange, id, disabled, className = '', ...props }, ref) => {
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      onChange?.(e.target.checked);
+    };
+
+    return (
+      <input
+        ref={ref}
+        type="checkbox"
+        checked={checked}
+        onChange={handleChange}
+        disabled={disabled}
+        id={id}
+        className={`
+          h-4 w-4 rounded border-border-input text-accent
+          focus:ring-accent focus:ring-2
+          disabled:opacity-50 disabled:cursor-not-allowed
+          ${className}
+        `}
+        {...props}
+      />
+    );
+  }
+);
+
+Checkbox.displayName = 'Checkbox';
 
 export interface ToggleGroupProps {
   toggles: Array<{

@@ -26,6 +26,8 @@ export interface ListItemProps extends HTMLAttributes<HTMLDivElement> {
     fallback: string;
     status?: 'online' | 'offline' | 'busy' | 'speaking' | 'muted';
   };
+  avatar?: string;
+  avatarFallback?: string;
   title: string;
   subtitle?: string;
   description?: string;
@@ -35,6 +37,8 @@ export interface ListItemProps extends HTMLAttributes<HTMLDivElement> {
   badgeVariant?: 'default' | 'success' | 'warning' | 'danger' | 'primary';
   actions?: ListItemAction[];
   showChevron?: boolean;
+  time?: string;
+  unread?: boolean;
   onClick?: () => void;
   isSelected?: boolean;
   isLoading?: boolean;
@@ -70,6 +74,8 @@ export const ListItem = forwardRef<HTMLDivElement, ListItemProps>(
       size = 'md',
       leading,
       leadingAvatar,
+      avatar,
+      avatarFallback,
       title,
       subtitle,
       description,
@@ -138,14 +144,21 @@ export const ListItem = forwardRef<HTMLDivElement, ListItemProps>(
           <div className="flex-1 h-full bg-surface-elevated animate-pulse rounded" aria-hidden="true" />
         ) : (
           <>
-            {(leading || leadingAvatar) && (
-              <div className="flex-shrink-0 relative" aria-hidden={!leadingAvatar}>
+            {(leading || leadingAvatar || avatar) && (
+              <div className="flex-shrink-0 relative" aria-hidden={!avatar && !leadingAvatar}>
                 {leadingAvatar ? (
                   <Avatar
                     src={leadingAvatar.src}
                     fallback={leadingAvatar.fallback}
                     size={size === 'sm' ? 'small' : size === 'md' ? 'medium' : 'large'}
                     status={leadingAvatar.status}
+                    className="ring-2 ring-white dark:ring-bg"
+                  />
+                ) : avatar ? (
+                  <Avatar
+                    src={avatar}
+                    fallback={avatarFallback}
+                    size={size === 'sm' ? 'small' : size === 'md' ? 'medium' : 'large'}
                     className="ring-2 ring-white dark:ring-bg"
                   />
                 ) : (

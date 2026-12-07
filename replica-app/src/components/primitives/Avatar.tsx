@@ -4,25 +4,30 @@ import { forwardRef, ImgHTMLAttributes, ReactNode } from 'react';
 
 export interface AvatarProps extends ImgHTMLAttributes<HTMLImageElement> {
   name?: string;
-  size?: 'small' | 'medium' | 'large' | 'xl';
+  fallback?: string;
+  size?: 'xs' | 'small' | 'medium' | 'large' | 'xl' | 'xlarge';
   src?: string;
-  status?: 'online' | 'offline' | 'live' | 'recording';
+  status?: 'online' | 'offline' | 'busy' | 'live' | 'recording' | 'speaking' | 'muted';
   statusPosition?: 'bottom-right' | 'top-right';
   border?: boolean;
 }
 
 const sizeClasses = {
+  xs: 'h-6 w-6 text-[10px]',
   small: 'h-8 w-8 text-xs',
   medium: 'h-10 w-10 text-sm',
   large: 'h-12 w-12 text-base',
   xl: 'h-16 w-16 text-lg',
+  xlarge: 'h-20 w-20 text-xl',
 };
 
 const statusSizeClasses = {
+  xs: 'h-1.5 w-1.5',
   small: 'h-2 w-2',
   medium: 'h-2.5 w-2.5',
   large: 'h-3 w-3',
   xl: 'h-4 w-4',
+  xlarge: 'h-4 w-4',
 };
 
 const statusColor = {
@@ -30,6 +35,9 @@ const statusColor = {
   offline: 'bg-border',
   live: 'bg-danger animate-pulse',
   recording: 'bg-warning animate-pulse',
+  busy: 'bg-warning animate-pulse',
+  speaking: 'bg-accent',
+  muted: 'bg-text-muted',
 };
 
 function getInitials(name: string): string {
@@ -67,9 +75,10 @@ function getColorFromName(name: string): string {
 }
 
 export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
-  ({ name, size = 'medium', src, status, statusPosition = 'bottom-right', border = false, className = '', alt, ...props }, ref) => {
-    const initials = name ? getInitials(name) : '?';
-    const bgColor = name ? getColorFromName(name) : 'bg-muted';
+  ({ name, fallback, size = 'medium', src, status, statusPosition = 'bottom-right', border = false, className = '', alt, ...props }, ref) => {
+    const displayName = name ?? fallback;
+    const initials = displayName ? getInitials(displayName) : '?';
+    const bgColor = displayName ? getColorFromName(displayName) : 'bg-muted';
     const hasImage = Boolean(src);
 
     return (
