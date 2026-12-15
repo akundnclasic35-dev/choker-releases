@@ -1,0 +1,57 @@
+﻿name: Health Check Endpoints
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch: {}
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Configured Endpoints
+        env:
+          HEALTHCHECK_URLS: ${{ vars.HEALTHCHECK_URLS }}
+        run: |
+          node - <<'EOF'
+          const raw = (process.env.HEALTHCHECK_URLS || "").trim();
+          if (!raw) {
+            console.log("HEALTHCHECK_URLS belum diisi di Repository Variables. Lewati pengecekan tanpa error.");
+            process.exit(0);
+          }
+
+          const urls = raw
+            .split(/[\r\n,]+/)
+            .map((u) => u.trim())
+            .filter(Boolean);
+
+          let failures = 0;
+
+          for (const url of urls) {
+            const started = Date.now();
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 8000);
+            try {
+              const res = await fetch(url, {
+                method: "GET",
+                signal: controller.signal,
+              });
+              const elapsed = Date.now() - started;
+              console.log(`[${res.status}] ${url} (${elapsed}ms)`);
+              if (res.status >= 500) {
+                failures++;
+              }
+            } catch (err) {
+              const elapsed = Date.now() - started;
+              console.error(`[FAIL] ${url} (${elapsed}ms) -> ${err?.message || err}`);
+              failures++;
+            } finally {
+              clearTimeout(timer);
+            }
+          }
+
+          if (failures > 0) {
+            throw new Error(`Terdeteksi ${failures} endpoint bermasalah.`);
+          }
+          console.log(`Semua ${urls.length} endpoint merespons normal.`);
+          EOF
