@@ -1,0 +1,153 @@
+﻿name: Cleanup Stale Firestore Data
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch: {}
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run Firestore Stale Cleanup
+        env:
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+          PROJECT_ID: choker-f5799
+        run: |
+          node - <<'EOF'
+          import crypto from "node:crypto";
+
+          const PROJECT_ID = process.env.PROJECT_ID;
+          const sa = JSON.parse(process.env.GCP_SA_KEY);
+
+          function b64url(input) {
+            return Buffer.from(input).toString("base64url");
+          }
+
+          async function getAccessToken() {
+            const now = Math.floor(Date.now() / 1000);
+            const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+            const payload = b64url(
+              JSON.stringify({
+                iss: sa.client_email,
+                sub: sa.client_email,
+                aud: sa.token_uri || "https://oauth2.googleapis.com/token",
+                iat: now,
+                exp: now + 3600,
+                scope: "https://www.googleapis.com/auth/datastore",
+              })
+            );
+            const unsigned = `${header}.${payload}`;
+            const signer = crypto.createSign("RSA-SHA256");
+            signer.update(unsigned);
+            signer.end();
+            const sig = signer.sign(sa.private_key, "base64url");
+            const jwt = `${unsigned}.${sig}`;
+
+            const tRes = await fetch(sa.token_uri || "https://oauth2.googleapis.com/token", {
+              method: "POST",
+              headers: { "Content-Type": "application/x-www-form-urlencoded" },
+              body: new URLSearchParams({
+                grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+                assertion: jwt,
+              }),
+            });
+            if (!tRes.ok) throw new Error(`Token error: ${tRes.status} ${await tRes.text()}`);
+            const tJson = await tRes.json();
+            return tJson.access_token;
+          }
+
+          const token = await getAccessToken();
+          const fsBase = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
+          const nowMs = Date.now();
+          const staleUserMs = 3 * 60 * 1000;
+          const staleRoomMs = 15 * 60 * 1000;
+
+          // 1. Bersihkan presence stale di koleksi users
+          const usersRes = await fetch(`${fsBase}/users?pageSize=500`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (!usersRes.ok) throw new Error(`Read users error: ${usersRes.status} ${await usersRes.text()}`);
+          const usersData = await usersRes.json();
+          const users = usersData.documents || [];
+
+          let staleUsersCleaned = 0;
+          for (const doc of users) {
+            const uid = doc.name.split("/").pop();
+            const uname = (doc.fields?.username?.stringValue || uid).trim();
+            const isOnline = doc.fields?.isOnline?.booleanValue === true;
+            const lastOnlineRaw = doc.fields?.lastOnlineAt?.timestampValue;
+            const lastMs = lastOnlineRaw ? Date.parse(lastOnlineRaw) : NaN;
+
+            if (isOnline && (Number.isNaN(lastMs) || nowMs - lastMs > staleUserMs)) {
+              const pRes = await fetch(`${fsBase}/users/${uid}?updateMask.fieldPaths=isOnline`, {
+                method: "PATCH",
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                  fields: { isOnline: { booleanValue: false } },
+                }),
+              });
+              if (!pRes.ok) throw new Error(`Patch user ${uid} error: ${pRes.status} ${await pRes.text()}`);
+              staleUsersCleaned++;
+              console.log(`USER OFFLINE -> ${uname}`);
+            }
+          }
+
+          // 2. Bersihkan room kosong yang sudah lama tidak aktif di koleksi rooms
+          let staleRoomsClosed = 0;
+          const roomsRes = await fetch(`${fsBase}/rooms?pageSize=500`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (roomsRes.ok) {
+            const roomsData = await roomsRes.json();
+            const rooms = roomsData.documents || [];
+
+            for (const doc of rooms) {
+              const roomId = doc.name.split("/").pop();
+              const fields = doc.fields || {};
+              const isActive = fields.isActive?.booleanValue !== false;
+              const memberCount = Number(fields.memberCount?.integerValue ?? -1);
+              const membersArr = fields.members?.arrayValue?.values;
+              const isEmpty = memberCount === 0 || (Array.isArray(membersArr) && membersArr.length === 0);
+
+              const tsRaw =
+                fields.lastActiveAt?.timestampValue ||
+                fields.updatedAt?.timestampValue ||
+                fields.createdAt?.timestampValue;
+              const tsMs = tsRaw ? Date.parse(tsRaw) : NaN;
+              const isStale = !Number.isNaN(tsMs) && nowMs - tsMs > staleRoomMs;
+
+              if (isActive && isEmpty && isStale) {
+                const patchFields = { isActive: { booleanValue: false } };
+                const masks = ["isActive"];
+                if (fields.status?.stringValue !== undefined) {
+                  patchFields.status = { stringValue: "closed" };
+                  masks.push("status");
+                }
+                const q = masks.map((m) => `updateMask.fieldPaths=${encodeURIComponent(m)}`).join("&");
+                const pRes = await fetch(`${fsBase}/rooms/${roomId}?${q}`, {
+                  method: "PATCH",
+                  headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                  },
+                  body: JSON.stringify({ fields: patchFields }),
+                });
+                if (!pRes.ok) throw new Error(`Patch room ${roomId} error: ${pRes.status} ${await pRes.text()}`);
+                staleRoomsClosed++;
+                console.log(`ROOM CLOSED -> ${roomId}`);
+              }
+            }
+          }
+
+          console.log(`Selesai cleanup. Users offline: ${staleUsersCleaned}, Rooms closed: ${staleRoomsClosed}`);
+          EOF
