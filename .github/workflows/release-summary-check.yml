@@ -1,0 +1,59 @@
+﻿name: Release Summary Check
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  summarize-releases:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summarize Latest GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_SLUG: ${{ github.repository }}
+        run: |
+          node - <<'EOF'
+          const token = process.env.GH_TOKEN;
+          const repo = process.env.REPO_SLUG;
+          if (!token || !repo) {
+            throw new Error("GH_TOKEN atau REPO_SLUG tidak tersedia.");
+          }
+
+          const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=5`, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              Accept: "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+            },
+          });
+
+          if (!res.ok) {
+            const body = await res.text();
+            throw new Error(`Gagal mengambil releases (${res.status}): ${body}`);
+          }
+
+          const releases = await res.json();
+          if (!Array.isArray(releases) || releases.length === 0) {
+            console.log("Belum ada release yang terdaftar di repository.");
+            process.exit(0);
+          }
+
+          console.log(`Menampilkan ${releases.length} release terbaru di ${repo}:`);
+          for (const rel of releases) {
+            const assets = Array.isArray(rel.assets) ? rel.assets : [];
+            const apkAssets = assets.filter((a) => /\.apk$/i.test(a.name || ""));
+            const totalSizeMb = (
+              assets.reduce((acc, a) => acc + (Number(a.size) || 0), 0) /
+              (1024 * 1024)
+            ).toFixed(2);
+
+            console.log(
+              `- ${rel.tag_name} | name="${rel.name || "-"}" | draft=${rel.draft} | prerelease=${rel.prerelease} | assets=${assets.length} (apk=${apkAssets.length}, total=${totalSizeMb} MB)`
+            );
+          }
+          EOF
